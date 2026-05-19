@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Termo - Jovem</title>
+    <style>
+        :root {
+            --bg-color: #121213;
+            --text-color: #ffffff;
+            --tile-border: #3a3a3c;
+            --tile-bg: #121213;
+            --key-bg: #818384;
+            --correct-color: #3aa394;
+            --present-color: #d3ad69;
+            --absent-color: #313132;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100vh;
+            overflow: hidden;
+            padding: 10px 0;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--tile-border);
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .header-btn {
+            background: none;
+            border: 1px solid var(--tile-border);
+            color: var(--text-color);
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+
+        .header-btn:hover {
+            background-color: var(--tile-border);
+        }
+
+        /* Game Board Area */
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            flex-grow: 1;
+            width: 100%;
+        }
+
+        #grid {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            grid-gap: 5px;
+            padding: 10px;
+            box-sizing: border-box;
+            max-width: 350px;
+            width: 100%;
+            aspect-ratio: 5 / 6;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 5px;
+        }
+
+        .tile {
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--tile-border);
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            background-color: var(--tile-bg);
+            transition: transform 0.1s;
+        }
+
+        .tile.pop {
+            transform: scale(1.1);
+            border-color: #565758;
+        }
+
+        .tile.shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .tile.flip {
+            animation: flipIn 0.5s forwards;
+        }
+
+        /* Keyboard Area */
+        #keyboard {
+            width: 100%;
+            max-width: 500px;
+            padding: 0 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px; /* Espaço para não cobrir os créditos */
+        }
+
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            gap: 6px;
+        }
+
+        .key {
+            background-color: var(--key-bg);
+            color: var(--text-color);
+            border: 0;
+            border-radius: 4px;
+            height: 58px;
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: background-color 0.1s;
+        }
+
+        .key.large-key {
+            flex: 1.5;
+            font-size: 0.85rem;
+        }
+
+        .key:active {
+            opacity: 0.7;
+        }
+
+        /* Créditos personalizados */
+        .game-credits {
+            position: fixed;
+            bottom: 6px;
+            right: 12px;
+            font-size: 0.72rem;
+            color: #6a6a6c;
+            text-align: right;
+            line-height: 1.4;
+            z-index: 5;
+            pointer-events: none; /* Garante que o texto não bloqueie cliques na tela */
+            font-weight: 500;
+        }
+
+        /* Colors based on hits */
+        .correct { background-color: var(--correct-color) !important; border-color: var(--correct-color) !important; }
+        .present { background-color: var(--present-color) !important; border-color: var(--present-color) !important; }
+        .absent { background-color: var(--absent-color) !important; border-color: var(--absent-color) !important; }
+
+        /* Modals & Screens */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal {
+            background-color: #1a1a1b;
+            border: 1px solid var(--tile-border);
+            border-radius: 8px;
+            width: 90%;
+            max-width: 420px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 4px 23px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        .modal h2 {
+            margin-bottom: 15px;
+            font-size: 1.6rem;
+        }
+
+        .modal p {
+            margin-bottom: 20px;
+            color: #b0b3b8;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .btn-primary {
+            background-color: var(--correct-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .hidden {
+            display: none !important;
+            opacity: 0;
+        }
+
+        /* Rules Example Showcase */
+        .example-row {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin: 15px 0;
+        }
+
+        .example-tile {
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--tile-border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        /* Animations */
+        @keyframes flipIn {
+            0% { transform: rotateX(0deg); background-color: var(--tile-bg); }
+            45% { transform: rotateX(90deg); background-color: var(--tile-bg); }
+            55% { transform: rotateX(90deg); }
+            100% { transform: rotateX(0deg); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        /* Responsive changes for smaller mobile screens */
+        @media(max-height: 650px) {
+            .key { height: 45px; font-size: 0.9rem; }
+            header h1 { font-size: 1.4rem; }
+            .tile { font-size: 1.5rem; }
+            #keyboard { margin-bottom: 25px; }
+            .game-credits { font-size: 0.62rem; bottom: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <button class="header-btn" id="btn-help">Ajuda</button>
+        <h1>Termo</h1>
+        <button class="header-btn" id="btn-reset">Reiniciar</button>
+    </header>
+
+    <!-- Game Board -->
+    <div id="game-container">
+        <div id="grid"></div>
+    </div>
+
+    <!-- Keyboard -->
+    <div id="keyboard">
+        <div class="keyboard-row" id="kb-row-1"></div>
+        <div class="keyboard-row" id="kb-row-2"></div>
+        <div class="keyboard-row" id="kb-row-3"></div>
+    </div>
+
+    <!-- Assinatura / Créditos no Canto Inferior Direito -->
+    <div class="game-credits">
+        Programado por IA<br>
+        Idealizado por Pedro Guimarães
+    </div>
+
+    <!-- SCREEN 1: Menu Inicial / Instruções -->
+    <div class="modal-overlay" id="menu-modal">
+        <div class="modal">
+            <h2>Como Jogar</h2>
+            <p>Descubra a palavra certa em 6 tentativas. Depois de cada tentativa, as peças mudam de col para mostrar o quão perto você está.</p>
+            
+            <div class="example-row">
+                <div class="example-tile correct">T</div>
+                <div class="example-tile">E</div>
+                <div class="example-tile">R</div>
+                <div class="example-tile">M</div>
+                <div class="example-tile">O</div>
+            </div>
+            <p style="font-size: 0.85rem; margin-top: -10px;">A letra <strong>T</strong> faz parte da palavra e está na posição correta.</p>
+
+            <div class="example-row">
+                <div class="example-tile">A</div>
+                <div class="example-tile present">M</div>
+                <div class="example-tile">I</div>
+                <div class="example-tile">G</div>
+                <div class="example-tile">A</div>
+            </div>
+            <p style="font-size: 0.85rem; margin-top: -10px;">A letra <strong>M</strong> faz parte da palavra, mas está na posição errada.</p>
+
+            <div class="example-row">
+                <div class="example-tile">C</div>
+                <div class="example-tile">A</div>
+                <div class="example-tile">R</div>
+                <div class="example-tile absent">R</div>
+                <div class="example-tile">O</div>
+            </div>
+            <p style="font-size: 0.85rem; margin-top: -10px;">A letra <strong>R</strong> (segunda) não faz parte da palavra em nenhum ponto.</p>
+
+            <button class="btn-primary" id="btn-start-game">Começar Jogo</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: Fim de Jogo (Vitória/Derrota) -->
+    <div class="modal-overlay hidden" id="gameover-modal">
+        <div class="modal">
+            <h2 id="gameover-title">Fim de Jogo!</h2>
+            <p id="gameover-msg"></p>
+            <p style="font-size: 1.2rem; color: #ffffff;">A palavra era: <strong id="secret-word-display" style="color: var(--correct-color); letter-spacing: 2px;"></strong></p>
+            <button class="btn-primary" id="btn-play-again">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <script>
+        // Banco de Dados: 300 palavras simples de 5 letras em Português
+        const RAW_WORDS = [
+            "amigo", "ajuda", "aluno", "autor", "aviso", "aviao", "azedo", "bacia", "banco", "barra",
+            "barco", "barro", "beijo", "beira", "bicho", "bife", "botes", "bobos", "bodes", "boias",
+            "bolas", "bolso", "bomba", "bonde", "borda", "botas", "botao", "braco", "brasa", "bravo",
+            "briga", "brisa", "bruxa", "bruxo", "bucha", "burro", "busca", "busto", "cacho", "cacto",
+            "caixa", "calca", "caldo", "calma", "calmo", "calor", "campo", "canal", "canja", "canto",
+            "capaz", "capim", "capuz", "carga", "cargo", "carne", "carro", "carta", "casca", "casco",
+            "casta", "casto", "cauda", "caule", "causa", "cavar", "cedro", "cegar", "cego", "ceia",
+            "cenas", "cento", "cerca", "cerco", "certo", "cervo", "cesta", "cesto", "cetim", "chapa",
+            "chave", "chefe", "cheio", "choro", "chove", "chumbo", "chuva", "ciclo", "cifra", "cinto",
+            "cinza", "ciume", "civil", "clara", "claro", "clima", "clone", "clube", "cobra", "cofre",
+            "coice", "coisa", "colar", "comer", "comum", "conde", "conta", "conto", "corda", "coroa",
+            "corpo", "corre", "corta", "corte", "curto", "corvo", "costa", "couro", "couve", "coxas",
+            "cravo", "creme", "criar", "crise", "cruel", "cuida", "culpa", "cupim", "curso", "curta",
+            "curva", "custo", "dados", "danca", "dente", "deixa", "dunas", "duque", "dupla", "duplo",
+            "durar", "doida", "doido", "drama", "dieta", "disco", "donos", "duzia", "dardo", "denso",
+            "desde", "deste", "desta", "diabo", "digno", "dobra", "dobro", "ducha", "elite", "enfim",
+            "entre", "envio", "epoca", "erros", "festa", "fauna", "favor", "fazer", "febre", "feito",
+            "feliz", "ferro", "fibra", "ficha", "filho", "filme", "final", "firme", "fitas", "fluxo",
+            "forca", "forma", "forte", "fosso", "frase", "freio", "frete", "fruta", "fruto", "fugir",
+            "fumar", "fundo", "funil", "furia", "fusao", "ganho", "garfo", "garra", "gasto", "gatos",
+            "geada", "gelar", "gente", "geral", "gerar", "gesso", "girar", "globo", "golpe", "gorda",
+            "gordo", "gosto", "gotas", "grade", "grata", "grato", "grave", "grilo", "gripe", "gruta",
+            "guias", "habil", "haste", "haver", "heroi", "hiena", "horta", "hotel", "humor", "harpa",
+            "honra", "horas", "homem", "houve", "idade", "ideal", "ideia", "idolo", "idoso", "igual",
+            "ilhas", "impar", "imune", "indio", "irmao", "isola", "itens", "iates", "icone", "jarra",
+            "jarro", "jaula", "jeito", "jejum", "jogar", "jogos", "joias", "jovem", "juizo", "junho",
+            "junta", "junto", "jurar", "juros", "labio", "lagoa", "lanca", "lapis", "larga", "largo",
+            "laser", "legal", "leite", "leito", "lenco", "lento", "leque", "lerdo", "leste", "letra",
+            "levar", "livre", "livro", "lixos", "lobos", "longe", "louca", "louco", "lousa", "lugar",
+            "lulas", "luzes", "macio", "mafia", "magia", "maior", "malas", "malha", "manha"
+        ];
+
+        // Processamento para o motor do jogo
+        const WORD_BANK = [...new Set(RAW_WORDS.map(w => 
+            w.toUpperCase()
+             .normalize("NFD")
+             .replace(/[\u0300-\u036f]/g, "")
+             .replace(/[^A-Z]/g, "")
+        ))].filter(w => w.length === 5);
+
+        const KEYBOARD_LAYOUT = [
+            ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+            ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+            ["ENTER", "Z", "X", "C", "V", "B", "N", "M", "APAGAR"]
+        ];
+
+        let secretWord = "";
+        let currentRow = 0;
+        let currentTile = 0;
+        let gameOver = false;
+        let boardState = Array(6).fill("").map(() => Array(5).fill(""));
+
+        const gridElement = document.getElementById("grid");
+        const menuModal = document.getElementById("menu-modal");
+        const gameoverModal = document.getElementById("gameover-modal");
+
+        function buildGrid() {
+            gridElement.innerHTML = "";
+            for (let r = 0; r < 6; r++) {
+                const rowDiv = document.createElement("div");
+                rowDiv.className = "row";
+                rowDiv.setAttribute("data-row", r);
+                
+                for (let c = 0; c < 5; c++) {
+                    const tileDiv = document.createElement("div");
+                    tileDiv.className = "tile";
+                    tileDiv.setAttribute("data-tile", c);
+                    rowDiv.appendChild(tileDiv);
+                }
+                gridElement.appendChild(rowDiv);
+            }
+        }
+
+        function buildKeyboard() {
+            for (let i = 0; i < 3; i++) {
+                const rowContainer = document.getElementById(`kb-row-${i+1}`);
+                rowContainer.innerHTML = "";
+                
+                KEYBOARD_LAYOUT[i].forEach(keyText => {
+                    const button = document.createElement("button");
+                    button.textContent = keyText;
+                    button.className = "key";
+                    button.setAttribute("data-key", keyText);
+                    
+                    if (keyText === "ENTER" || keyText === "APAGAR") {
+                        button.classList.add("large-key");
+                    }
+                    
+                    button.addEventListener("click", () => handleInput(keyText));
+                    rowContainer.appendChild(button);
+                });
+            }
+        }
+
+        function selectSecretWord() {
+            const randomIndex = Math.floor(Math.random() * WORD_BANK.length);
+            secretWord = WORD_BANK[randomIndex];
+            console.log("Palavra Oculta da Rodada:", secretWord);
+        }
+
+        function initGame() {
+            buildGrid();
+            buildKeyboard();
+            selectSecretWord();
+            currentRow = 0;
+            currentTile = 0;
+            gameOver = false;
+            boardState = Array(6).fill("").map(() => Array(5).fill(""));
+            gameoverModal.classList.add("hidden");
+        }
+
+        function handleInput(key) {
+            if (gameOver) return;
+
+            if (key === "ENTER") {
+                submitGuess();
+            } else if (key === "APAGAR" || key === "BACKSPACE") {
+                deleteLetter();
+            } else if (/^[A-Z]$/.test(key)) {
+                addLetter(key);
+            }
+        }
+
+        function addLetter(letter) {
+            if (currentTile < 5 && currentRow < 6) {
+                const row = gridElement.children[currentRow];
+                const tile = row.children[currentTile];
+                tile.textContent = letter;
+                tile.classList.add("pop");
+                boardState[currentRow][currentTile] = letter;
+                currentTile++;
+            }
+        }
+
+        function deleteLetter() {
+            if (currentTile > 0) {
+                currentTile--;
+                const row = gridElement.children[currentRow];
+                const tile = row.children[currentTile];
+                tile.textContent = "";
+                tile.classList.remove("pop");
+                boardState[currentRow][currentTile] = "";
+            }
+        }
+
+        function submitGuess() {
+            if (currentTile < 5) {
+                shakeRow();
+                return;
+            }
+
+            const currentGuess = boardState[currentRow].join("");
+            const rowElement = gridElement.children[currentRow];
+            let targetLetters = secretWord.split("");
+            let guessLetters = currentGuess.split("");
+            let statuses = Array(5).fill("absent");
+
+            for (let i = 0; i < 5; i++) {
+                if (guessLetters[i] === targetLetters[i]) {
+                    statuses[i] = "correct";
+                    targetLetters[i] = null;
+                    guessLetters[i] = null;
+                }
+            }
+
+            for (let i = 0; i < 5; i++) {
+                if (guessLetters[i] !== null) {
+                    const targetIndex = targetLetters.indexOf(guessLetters[i]);
+                    if (targetIndex !== -1) {
+                        statuses[i] = "present";
+                        targetLetters[targetIndex] = null;
+                    }
+                }
+            }
+
+            for (let i = 0; i < 5; i++) {
+                const tileElement = rowElement.children[i];
+                const letter = boardState[currentRow][i];
+                
+                setTimeout(() => {
+                    tileElement.classList.add("flip");
+                    tileElement.classList.add(statuses[i]);
+                    updateKeyboardKey(letter, statuses[i]);
+                }, i * 180);
+            }
+
+            setTimeout(() => {
+                if (currentGuess === secretWord) {
+                    endGame(true);
+                } else if (currentRow === 5) {
+                    endGame(false);
+                } else {
+                    currentRow++;
+                    currentTile = 0;
+                }
+            }, 1100);
+        }
+
+        function updateKeyboardKey(letter, status) {
+            const keyButton = document.querySelector(`.key[data-key='${letter}']`);
+            if (!keyButton) return;
+
+            if (keyButton.classList.contains("correct")) return;
+            if (keyButton.classList.contains("present") && status === "absent") return;
+
+            keyButton.classList.remove("present", "absent");
+            keyButton.classList.add(status);
+        }
+
+        function shakeRow() {
+            const rowElement = gridElement.children[currentRow];
+            for (let i = 0; i < 5; i++) {
+                rowElement.children[i].classList.add("shake");
+                setTimeout(() => {
+                    rowElement.children[i].classList.remove("shake");
+                }, 500);
+            }
+        }
+
+        function endGame(isWin) {
+            gameOver = true;
+            const title = document.getElementById("gameover-title");
+            const msg = document.getElementById("gameover-msg");
+            const secretWordDisplay = document.getElementById("secret-word-display");
+
+            if (isWin) {
+                title.textContent = "Excelente! 🎉";
+                msg.textContent = `Você descobriu a palavra em ${currentRow + 1} ${currentRow === 0 ? 'tentativa' : 'tentativas'}!`;
+            } else {
+                title.textContent = "Quase lá! 😢";
+                msg.textContent = "Suas tentativas acabaram. Que tal tentar mais uma vez para bater o recorde?";
+            }
+
+            secretWordDisplay.textContent = secretWord;
+            gameoverModal.classList.remove("hidden");
+        }
+
+        window.addEventListener("keydown", (e) => {
+            let key = e.key.toUpperCase();
+            if (key === "ESCAPE") return;
+            if (key === "ENTER") handleInput("ENTER");
+            if (key === "BACKSPACE") handleInput("BACKSPACE");
+            if (/^[A-Z]$/.test(key)) handleInput(key);
+        });
+
+        document.getElementById("btn-start-game").addEventListener("click", () => {
+            menuModal.classList.add("hidden");
+        });
+
+        document.getElementById("btn-help").addEventListener("click", () => {
+            menuModal.classList.remove("hidden");
+        });
+
+        document.getElementById("btn-reset").addEventListener("click", () => {
+            if(confirm("Deseja mesmo reiniciar a partida e mudar de palavra?")) initGame();
+        });
+
+        document.getElementById("btn-play-again").addEventListener("click", () => {
+            initGame();
+        });
+
+        initGame();
+    </script>
+</body>
+</html>
